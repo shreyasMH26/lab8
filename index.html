@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lab 8: Advanced Git Cherry-Picking | Shreyas MH</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #110b14;
+      --card-bg: #1a1120;
+      --card-border: #2e1d38;
+      --accent: #ec4899;
+      --accent-soft: #f472b6;
+      --accent-glow: rgba(236, 72, 153, 0.22);
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --code-bg: #070409;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      line-height: 1.6;
+      padding: 2rem 1rem;
+      min-height: 100vh;
+    }
+    .container { max-width: 1000px; margin: 0 auto; }
+    header {
+      text-align: center;
+      margin-bottom: 3rem;
+      padding-bottom: 2rem;
+      border-bottom: 1px solid var(--card-border);
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.35rem 0.9rem;
+      background: rgba(236, 72, 153, 0.15);
+      border: 1px solid rgba(236, 72, 153, 0.35);
+      color: var(--accent-soft);
+      border-radius: 9999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+    h1 {
+      font-size: clamp(2rem, 4vw, 2.8rem);
+      font-weight: 800;
+      margin-bottom: 0.75rem;
+      background: linear-gradient(135deg, #ffffff 40%, #f9a8d4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    .student-tag {
+      margin-top: 1.25rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.95rem;
+      color: #cbd5e1;
+      background: #25182e;
+      padding: 0.4rem 1.2rem;
+      border-radius: 8px;
+      border: 1px solid #3c274a;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2.5rem;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 1.75rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .card:hover {
+      border-color: rgba(236, 72, 153, 0.45);
+      box-shadow: 0 10px 30px var(--accent-glow);
+    }
+    .card h2 { font-size: 1.3rem; margin-bottom: 1rem; color: #fff; }
+    .terminal-box {
+      background: var(--code-bg);
+      border: 1px solid #2a1c33;
+      border-radius: 12px;
+      padding: 1.25rem;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.86rem;
+      overflow-x: auto;
+      margin: 1rem 0;
+      line-height: 1.55;
+    }
+    .term-prompt { color: #34d399; }
+    .term-cmd { color: #f3f4f6; font-weight: 600; }
+    .term-out { color: #9ca3af; }
+    .term-pink { color: #f472b6; font-weight: 600; }
+    .file-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: #25182e;
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.84rem;
+      border: 1px solid #3c274a;
+      margin: 0.2rem;
+    }
+    .diff-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+      font-size: 0.9rem;
+    }
+    .diff-table th, .diff-table td {
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--card-border);
+      text-align: left;
+    }
+    .diff-table th { background: #25182e; color: #f9a8d4; }
+    .viva-box {
+      background: linear-gradient(180deg, rgba(37, 24, 46, 0.7) 0%, rgba(18, 12, 24, 0.9) 100%);
+      border: 1px solid #3c274a;
+      border-radius: 14px;
+      padding: 1.5rem;
+      margin-top: 1rem;
+    }
+    .viva-q { font-weight: 700; color: #f9a8d4; margin-bottom: 0.5rem; }
+    .viva-a { color: #cbd5e1; font-size: 0.92rem; }
+    footer {
+      text-align: center;
+      margin-top: 4rem;
+      padding-top: 2rem;
+      border-top: 1px solid var(--card-border);
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+    footer a { color: var(--accent-soft); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+    code { font-family: 'Fira Code', monospace; color: #f9a8d4; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">Experiment 8 • GitHub Pages</div>
+      <h1>Advanced Git: Cherry-Picking Commit Ranges</h1>
+      <p class="subtitle">Selectively copying a range of commits from <code>source-branch</code> onto <code>main</code> using <code>git cherry-pick &lt;hash-A&gt;^..&lt;hash-C&gt;</code>.</p>
+      <div class="student-tag">
+        <span>Student: <strong>Shreyas MH</strong></span>
+        <span>•</span>
+        <span>Repository: <a href="https://github.com/shreyasMH26/lab8" target="_blank" style="color: #f472b6;">shreyasMH26/lab8</a></span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h2>🍒 Cherry-Pick Execution</h2>
+        <div class="terminal-box">
+          <span class="term-prompt">shreyas@macbook lab8 %</span> <span class="term-cmd">git checkout -b source-branch</span><br>
+          <span class="term-out"># Created Commits A (65f2cc9), B (6e10eed), C (d4d3907)</span><br><br>
+          <span class="term-prompt">shreyas@macbook lab8 %</span> <span class="term-cmd">git checkout main</span><br>
+          <span class="term-prompt">shreyas@macbook lab8 %</span> <span class="term-cmd">git cherry-pick 65f2cc9^..d4d3907</span><br>
+          <span class="term-pink">[main 1143de5] Commit A</span><br>
+          <span class="term-pink">[main f105cb6] Commit B</span><br>
+          <span class="term-pink">[main b087916] Commit C</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📁 Cherry-Picked Files on Main</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 0.75rem;">All three feature commits applied cleanly to <code>main</code>:</p>
+        <div>
+          <span class="file-chip">📄 base.txt</span>
+          <span class="file-chip">🍒 feat1.txt</span>
+          <span class="file-chip">🍒 feat2.txt</span>
+          <span class="file-chip">🍒 feat3.txt</span>
+        </div>
+        <div class="terminal-box">
+          <span class="term-prompt">shreyas@macbook lab8 %</span> <span class="term-cmd">git ls-tree -r --name-only HEAD</span><br>
+          <span class="term-out">base.txt<br>feat1.txt<br>feat2.txt<br>feat3.txt</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom: 2.5rem;">
+      <h2>🌿 Commit Graph After Range Cherry-Pick</h2>
+      <div class="terminal-box">
+* <span class="term-pink">b087916</span> (HEAD -&gt; main, origin/main) Commit C<br>
+* <span class="term-pink">f105cb6</span> Commit B<br>
+* <span class="term-pink">1143de5</span> Commit A<br>
+| * d4d3907 (origin/source-branch, source-branch) Commit C<br>
+| * 6e10eed Commit B<br>
+| * 65f2cc9 Commit A<br>
+|/<br>
+* 5cd50d6 Initial commit on main
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom: 2.5rem;">
+      <h2>📐 Cherry-Pick Range Syntax</h2>
+      <table class="diff-table">
+        <thead>
+          <tr>
+            <th>Command</th>
+            <th>Range Behavior</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>git cherry-pick &lt;hash&gt;</code></td>
+            <td>Copies a single commit onto the current branch.</td>
+          </tr>
+          <tr>
+            <td><code>git cherry-pick A..C</code></td>
+            <td>Copies commits <em>after</em> A up to C (<strong>Excludes</strong> A).</td>
+          </tr>
+          <tr>
+            <td><code>git cherry-pick A^..C</code></td>
+            <td>Uses parent <code>^</code> so Commit A is <strong>Included</strong> along with B and C.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>💡 Viva Concepts &amp; Answers</h2>
+      <div class="viva-box">
+        <div class="viva-q">❓ Why did the hashes on <code>main</code> (<code>1143de5</code>, <code>f105cb6</code>, <code>b087916</code>) change from <code>source-branch</code>?</div>
+        <div class="viva-a">Cherry-picking replays the diff changes as new commits on the target branch. Because each commit hash depends on its parent commit and commit timestamp, Git generates fresh SHA-1 hashes while keeping the author and commit messages intact.</div>
+      </div>
+      <div class="viva-box">
+        <div class="viva-q">❓ Why is the caret (<code>^</code>) symbol needed in <code>65f2cc9^..d4d3907</code>?</div>
+        <div class="viva-a">Git range expressions <code>A..B</code> mean "reachable from B, excluding A". Specifying <code>A^..B</code> starts exclusion at A's parent, which includes A itself in the cherry-picked range.</div>
+      </div>
+    </div>
+
+    <footer>
+      <p>Laboratory Work Hosted on GitHub Pages • <a href="https://github.com/shreyasMH26/lab8" target="_blank">View GitHub Repository</a> • BCS308C</p>
+    </footer>
+  </div>
+</body>
+</html>
